@@ -1,0 +1,61 @@
+键盘快捷键:
+以下按键基于你当前的配置。
+
+`{toggle}` : - 暂停/继续播放
+            在底部状态栏以 'P'(播放中) 或 '_'(已暂停) 指示
+            keyName: {{toggle_play}} & 默认:  <SPACE>
+
+`{next}` :  - 在音乐/播放列表/艺人内容区，
+            此键获取下一页结果。
+            - 当焦点在底部状态时，播放下一首。
+            - 按住 <CTRL> 即使不在状态栏也播放下一首
+            keyName: {{next}} & 默认: n
+
+`{prev}`:   - 与 {next} 相同，但获取/播放上一页/上一首
+            keyName: {{prev}} & 默认: p
+
+`{quit}` :  - 按住 <CTRL> 退出应用
+            keyName: {{quit}} & 默认: <CTRL>+c
+
+`{down}` : - 按住 <CTRL> 下载当前选中的音乐/播放列表
+            在音乐区和播放列表区以外不起作用
+            keyName: {{download}} & 默认: d
+
+`{frwd}` :  - 向前快进当前播放
+            keyName: {{forward}} & 默认: >
+
+`{bkwd}` : - 与 {{forward}} 相同，但向后快退
+            keyName: {{backward}} & 默认: <
+
+`{suf}` :   - 切换随机/取消随机。
+            以 'S'(随机开) 或 '_'(随机关) 指示
+            keyName: {{suffle}} & 默认: s
+
+`{rep}` :   - 切换循环/取消循环
+            以 'R'(循环整个播放列表) 或 'r'(单曲循环) 指示
+            keyName: {{repeat}} & 默认: r
+
+`{view}` :  - 查看当前选中音乐/播放列表/艺人的简要信息
+            keyName: {{view}} & 默认: v
+
+`{srch}` :  - 将焦点移到搜索框
+            keyName: {{start_search}} & 默认: \
+
+`{f_add}` : - 将当前选择加入收藏
+            keyName: {{favourates_add}} & 默认: f
+
+`{f_rm}` :  - 从收藏中移除当前选择（如果存在）
+            keyName: {{f_rm}} & 默认: u
+
+`{v_inc}` : - 增大播放音量。不影响系统整体音量。
+            keyName: {{vol_increase}} & 默认: +
+
+`{v_dec}` : - 与 {{vol_increase}} 相同，但减小音量
+            keyName: {{vol_decrease}} & 默认: -
+
+- 在合适的情况下，<ENTER> 键始终选中当前焦点项
+- 所有按键都可在配置文件的 ShortcutKeys 字段中通过对应 keyName 修改
+- 所有按键必须是单个字符键
+- 对于 '#'、'>' 等特殊字符，需要额外按 <SHIFT>。
+    例如：默认增大音量键是 `+`，你需要按 <SHIFT> + `=`
+    指定大写键（如 'P','Q','A'）时同理

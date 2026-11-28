@@ -1,5 +1,6 @@
 use serde::{self, Deserialize, Serialize};
 pub mod utils;
+pub mod ytdlp;
 use std::time::Duration;
 
 pub trait ExtendDuration {

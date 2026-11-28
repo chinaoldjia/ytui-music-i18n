@@ -1,0 +1,45 @@
+Ytui-music 是一个命令行软件，让你在终端里在线收听 YouTube 音频。
+最初的想法源于：只为听音乐却要打开一整个浏览器。
+由一个音乐迷带给你。
+
+ytui-music 想解决的问题:
+- 能在命令行里流式播放 YouTube 音频
+- 具备搜索、浏览热门内容等基本功能
+- 键盘驱动的导航与控制
+- 一键组合键下载
+- 在本地数据库中追踪收藏的音乐、播放列表和艺人
+
+Ytui-music 说:
+- 不要只为听音乐就打开一整个浏览器
+- 绝不让 YouTube 通过你的收听活动追踪你
+- 完全在终端运行，因此也能在无 GUI 的 ssh 上跑
+- 播放音乐不该让系统资源持续高负载
+- 大多数参数可通过简单的 JSON 文件配置
+- 音乐不该被广告打断
+- 眼睛应当享受不算太差的 TUI
+
+你可能找不到的:
+- 目前，完整播放器里的“管理播放队列”是我唯一想念的功能
+- 除了收藏播放列表，目前也不支持维护自己的播放列表。
+  你可以在官方 YouTube 上创建公开播放列表并加入收藏。
+
+使用的工具:
+mpv: 负责播放。mpv 似乎是唯一能很好集成在线流媒体的选择。
+sqlite: 存储本地数据（如收藏列表），嵌入式数据库的不二之选。
+youtube-dl: 大家都知道。youtube-dl 抓取 YouTube 数据做得很好。
+rust: 让每个人都能写出高效软件。
+
+许可:
+本项目完全开源，所有依赖也同样开源。
+完整许可见: https://github.com/sudipghimire533/ytui-music/blob/main/LICENSE.txt
+
+关于作者:
+我是 Sudip Ghimire。2021 年 8 月开始写这个工具时，我还是高二学生。
+
+你也拥有它:
+喜欢 ytui-music 吗？去 GitHub 点个 star 并传递爱。
+Github: https://github.com/sudipghimire533/ytui-music
+也喜欢玩键盘？帮我带来更多改进。
+贡献指南: https://github.com/sudipghimire533/ytui-music/blob/main/CONTRIBUTING.md
+
+很高兴你读到这里 :)

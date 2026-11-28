@@ -1,3 +1,4 @@
+use crate::lang::t;
 use config::initilize::CONFIG;
 use reqwest;
 use serde::{self, Deserialize};
@@ -52,7 +53,7 @@ __   ___         _                           _
             "CARGO_PKG_AUTHORS",
             "Sudip Ghimire <sudipghimire533@gmail.com>"
         );
-        println!("{}\nAuthor(s): {}\n", ascii_art, author);
+        println!("{}\n{}: {}\n", ascii_art, t("cli.author"), author);
 
         let mut should_continue = false;
         match self.sub_command.trim() {
@@ -95,41 +96,44 @@ __   ___         _                           _
 
     pub fn show_about(self) {
         self.show_version();
-        println!(include_str!("about.txt"));
+        println!("{}", about_text());
     }
 
     pub fn info_config(self) {
-        println!(
-            include_str!("info_config.txt"),
-            config_dir = "$HOME/.config"
-        );
+        let config_dir = config::ConfigContainer::get_config_dir()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "$HOME/.config".to_string());
+        println!("{}", render_named(info_config_text(), &[("config_dir", &config_dir)]));
     }
 
     pub fn describe_keys(self) {
         self.initialize_globals();
         let keys = &CONFIG.shortcut_keys;
-        println!(
-            include_str!("help_keys.txt"),
-            toggle = keys.toggle_play,
-            next = keys.next,
-            prev = keys.prev,
-            suf = keys.suffle,
-            rep = keys.repeat,
-            f_add = keys.favourates_add,
-            f_rm = keys.favourates_remove,
-            srch = keys.start_search,
-            view = keys.view,
-            bkwd = keys.backward,
-            frwd = keys.forward,
-            down = keys.download,
-            quit = keys.quit,
-            v_inc = keys.vol_increase,
-            v_dec = keys.vol_decrease,
+        let rendered = render_named(
+            help_keys_text(),
+            &[
+                ("toggle", keys.toggle_play.to_string()),
+                ("next", keys.next.to_string()),
+                ("prev", keys.prev.to_string()),
+                ("suf", keys.suffle.to_string()),
+                ("rep", keys.repeat.to_string()),
+                ("f_add", keys.favourates_add.to_string()),
+                ("f_rm", keys.favourates_remove.to_string()),
+                ("srch", keys.start_search.to_string()),
+                ("view", keys.view.to_string()),
+                ("bkwd", keys.backward.to_string()),
+                ("frwd", keys.forward.to_string()),
+                ("down", keys.download.to_string()),
+                ("quit", keys.quit.to_string()),
+                ("v_inc", keys.vol_increase.to_string()),
+                ("v_dec", keys.vol_decrease.to_string()),
+            ],
         );
+        println!("{}", rendered);
     }
 
     pub fn show_help(self) {
-        println!(include_str!("help_message.txt"));
+        println!("{}", help_message());
     }
 
     pub fn initialize_globals(&self) {
@@ -137,11 +141,11 @@ __   ___         _                           _
     }
 
     pub fn update(self) {
-        println!("Updating ytui-music to latest version....");
+        println!("{}", t("cli.updating"));
 
         let mut download_path = String::new();
         while download_path.is_empty() {
-            println!("Enter path to store updated binary");
+            println!("{}", t("cli.enter_download_path"));
             std::io::stdin()
                 .read_line(&mut download_path)
                 .expect("Couldnot accept input");
@@ -154,16 +158,12 @@ __   ___         _                           _
         }
         let download_path = download_path.as_path();
 
-        println!(
-            "Latest version of ytui-music will be store in {}.",
-            match download_path.to_str() {
-                None => {
-                    download_path.to_string_lossy().into_owned()
-                }
-                Some(val) => val.to_string(),
-            }
-        );
-        println!("Downloading binary. Please wait...");
+        let store_path = match download_path.to_str() {
+            None => download_path.to_string_lossy().into_owned(),
+            Some(val) => val.to_string(),
+        };
+        println!("{}", t("cli.will_store").replace("{}", &store_path));
+        println!("{}", t("cli.downloading_binary"));
 
         let os = std::env::consts::OS;
         let mut arch = std::env::consts::ARCH;
@@ -198,16 +198,16 @@ __   ___         _                           _
                 let response = self.download_binary(&binary_name).await;
                 match response {
                     None => {
-                        eprintln!("Cannot update ytui-music to latest version du to previous error.");
-                        eprintln!("To report this problem, you can file this issue in https://github.com/sudipghimire533/ytui-music/issues/");
+                        eprintln!("{}", t("cli.update_failed"));
+                        eprintln!("{}", t("cli.report_issue"));
                     }
                     Some(res) => {
                         let sucess = after_download(res).await;
                         if !sucess {
-                            eprintln!("Cannot write ytui-music to destination. Update failed..");
-                            eprintln!("To report this problem, you can file this issue in https://github.com/sudipghimire533/ytui-music/issues/");
+                            eprintln!("{}", t("cli.cannot_write"));
+                            eprintln!("{}", t("cli.report_issue"));
                         } else {
-                            println!("Update sucess. Set executable permission if needed.");
+                            println!("{}", t("cli.update_success"));
                         }
                     }
                 }
@@ -291,12 +291,52 @@ __   ___         _                           _
     }
 
     pub fn delete_config(self) {
-        eprintln!("This function is currently unimplented.");
-        eprintln!("You may try to manually delete config.json and mpv.conf file under ytui_music directory in config directory");
+        eprintln!("{}", t("cli.delete_config_unimplemented"));
+        eprintln!("{}", t("cli.delete_config_hint"));
     }
 
     pub fn delete_db(self) {
-        eprintln!("This function is currently unimplented.");
-        eprintln!("You may try to manually delete storage.db3 file under ytui_music directory in config directory");
+        eprintln!("{}", t("cli.delete_db_unimplemented"));
+        eprintln!("{}", t("cli.delete_db_hint"));
     }
+}
+
+
+fn help_message() -> &'static str {
+    match crate::lang::current_lang() {
+        crate::lang::Lang::Zh => include_str!("help_message.zh.txt"),
+        crate::lang::Lang::En => include_str!("help_message.txt"),
+    }
+}
+
+fn about_text() -> &'static str {
+    match crate::lang::current_lang() {
+        crate::lang::Lang::Zh => include_str!("about.zh.txt"),
+        crate::lang::Lang::En => include_str!("about.txt"),
+    }
+}
+
+fn info_config_text() -> &'static str {
+    match crate::lang::current_lang() {
+        crate::lang::Lang::Zh => include_str!("info_config.zh.txt"),
+        crate::lang::Lang::En => include_str!("info_config.txt"),
+    }
+}
+
+fn help_keys_text() -> &'static str {
+    match crate::lang::current_lang() {
+        crate::lang::Lang::Zh => include_str!("help_keys.zh.txt"),
+        crate::lang::Lang::En => include_str!("help_keys.txt"),
+    }
+}
+
+
+/// Minimal runtime template renderer: `{{`/`}}` are escaped braces, `{name}` is
+/// replaced by the matching value. Unknown names are left untouched.
+fn render_named<S: AsRef<str>>(template: &str, args: &[(&str, S)]) -> String {
+    let mut s = template.replace("{{", "\u{1}").replace("}}", "\u{2}");
+    for (name, value) in args {
+        s = s.replace(&format!("{{{}}}", name), value.as_ref());
+    }
+    s.replace('\u{1}', "{").replace('\u{2}', "}")
 }

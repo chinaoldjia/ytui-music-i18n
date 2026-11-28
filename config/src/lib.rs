@@ -7,6 +7,7 @@ use std::io::{BufReader, Write};
 use std::path;
 use std::time::Duration;
 pub mod initilize;
+pub mod lang;
 
 pub const CONF_DIR_NAME: &str = "ytui_music";
 pub const CONFIG_FILE_NAME: &str = "config.json";
@@ -206,6 +207,10 @@ pub struct Constants {
     // If it is intended to not use this feature then just set these string to some random characters
     // that you would probably never type in search query.
     pub search_by_type: [String; 3],
+
+    // UI language: "en" (English) or "zh" (Chinese). `YTUI_MUSIC_LANG` env var takes precedence.
+    #[serde(default = "default_lang")]
+    pub lang: String,
 }
 
 impl Default for Constants {
@@ -223,8 +228,13 @@ impl Default for Constants {
                 String::from("playlist:"),
                 String::from("artist:"),
             ],
+            lang: default_lang(),
         }
     }
+}
+
+fn default_lang() -> String {
+    String::from("en")
 }
 
 #[derive(Deserialize, Serialize, Debug, PartialEq)]
@@ -270,11 +280,7 @@ impl Default for Downloads {
                         .to_string(),
 
                     None => {
-                        eprintln!(
-                            "Ytui was unable to find the audio directory.\
-                            You can try re-run by setting {} variable or downloading the template config file.",
-                            AUDIO_DIR_VAR_KEY
-                        );
+eprintln!("{}", crate::lang::t1("config.no_audio_dir", AUDIO_DIR_VAR_KEY));
                         std::process::exit(1);
                     }
                 },
@@ -326,10 +332,7 @@ impl Config {
         match serde_json::ser::to_string_pretty(self) {
             Ok(val) => Some(val),
             Err(err) => {
-                eprintln!(
-                    "Error while decoding the config file content. Erro: {}",
-                    err
-                );
+eprintln!("{}", crate::lang::t1("config.decode_error", &err.to_string()));
                 None
             }
         }
@@ -356,11 +359,7 @@ impl ConfigContainer {
         let file = match File::open(file_path) {
             Ok(val) => val,
             Err(err) => {
-                eprintln!(
-                    "Unable to open config file from {path}. Error: {err}",
-                    path = file_path.to_string_lossy(),
-                    err = err
-                );
+eprintln!("{}", crate::lang::t2("config.open_failed", &file_path.to_string_lossy(), &err.to_string()));
                 return None;
             }
         };
@@ -369,10 +368,7 @@ impl ConfigContainer {
         let mut config: Config = match serde_json::from_reader(reader) {
             Ok(val) => val,
             Err(err) => {
-                eprintln!(
-                    "Invalid format of config file. Deserialize message: {}",
-                    err
-                );
+eprintln!("{}", crate::lang::t1("config.invalid_format", &err.to_string()));
                 return None;
             }
         };
@@ -402,17 +398,13 @@ impl ConfigContainer {
             }
 
             if !mpv_config.is_file() {
-                eprintln!("Config Error: Mpv config path defined in `MpvOptions{{ config_path }}` should point to valid file path");
+                eprintln!("{}", crate::lang::t("config.mpv_path_invalid"));
                 return None;
             }
             config.mpv.config_path = mpv_config.to_string_lossy().to_string();
         } else {
-            eprintln!(
-                "The directory directory defined in config to locate mpv option cannot be found"
-            );
-            eprintln!(
-                "Note: `config_path` must be a path to directory where mpv.conf file is located"
-            );
+eprintln!("{}", crate::lang::t("config.mpv_dir_invalid"));
+            eprintln!("{}", crate::lang::t("config.mpv_dir_hint"));
             return None;
         }
 
@@ -421,11 +413,9 @@ impl ConfigContainer {
         if let Some(dow_path) = validate_dir(&config.download.path) {
             config.download.path = dow_path.to_string_lossy().to_string();
         } else {
-            eprintln!("Music download path as defined in `Downloads{{path}}` must point to valid directory");
-            eprintln!(
-                "On download you may not save the downloaded file or mat crash with some error."
-            );
-            eprintln!("Continue...")
+            eprintln!("{}", crate::lang::t("config.download_path_invalid"));
+eprintln!("{}", crate::lang::t("config.download_path_warn"));
+            eprintln!("{}", crate::lang::t("config.continue"))
         }
 
         // Most of invidious server do not expect this much of api calls.
@@ -453,7 +443,7 @@ impl ConfigContainer {
         {
             Ok(val) => val,
             Err(err) => {
-                eprintln!("Unable to open config file for write. Error: {}", err);
+                eprintln!("{}", crate::lang::t1("config.unable_open_write", &err.to_string()));
                 return None;
             }
         };
@@ -461,7 +451,7 @@ impl ConfigContainer {
         match file_handle.write(content.as_bytes()) {
             Ok(_) => {}
             Err(err) => {
-                eprintln!("unable to write config to file. Error: {}", err);
+                eprintln!("{}", crate::lang::t1("config.unable_write", &err.to_string()));
                 return None;
             }
         }
@@ -472,7 +462,7 @@ impl ConfigContainer {
     pub fn get_config_dir() -> Option<path::PathBuf> {
         // If $YTUI_MUSIC_CONFIG_DIR env is set. Use it
         if let Ok(val) = std::env::var("YTUI_MUSIC_CONFIG_DIR") {
-            eprintln!("YTUI_MUSIC_CONFIG_DIR environment variable is set. Using it...");
+            eprintln!("{}", crate::lang::t("config.config_dir_env"));
             let config_dir = path::PathBuf::from(val);
             return Some(config_dir);
         }
@@ -485,7 +475,7 @@ impl ConfigContainer {
                     config_dir = config_dir.join(CONF_DIR_NAME);
                     config_dir
                 } else {
-                    eprintln!("Cannot get you configuration directory to where to config of Ytui will be stored.");
+                    eprintln!("{}", crate::lang::t("config.cannot_get_config_dir"));
 
                     return None;
                 }
@@ -512,10 +502,7 @@ impl ConfigContainer {
         let connection = match rusqlite::Connection::open(&db_path) {
             Ok(conn) => conn,
             Err(err) => {
-                eprintln!(
-                    "Cannot create connection to storage db. Error: {err}",
-                    err = err
-                );
+eprintln!("{}", crate::lang::t1("config.db_open_failed", &err.to_string()));
                 return None;
             }
         };
@@ -554,10 +541,7 @@ impl ConfigContainer {
         let res = connection.execute_batch(&create_favourates_table);
 
         if let Err(err) = res {
-            eprintln!(
-                "Cannot initlize required table in newly created database. Error: {err}",
-                err = err
-            );
+eprintln!("{}", crate::lang::t1("config.db_table_failed", &err.to_string()));
             return None;
         }
 
@@ -593,16 +577,12 @@ impl ConfigContainer {
                     match mpv_conf_file.write_all(mpv_options.as_bytes()) {
                         Ok(_) => {}
                         Err(err) => {
-                            eprintln!("Cannot write default mpv options. Error: {err}", err = err);
+                            eprintln!("{}", crate::lang::t1("config.mpv_write_failed", &err.to_string()));
                         }
                     };
                 }
                 Err(err) => {
-                    eprintln!(
-                        "Cannot open file {path} to write mpv default options. Error: {err}",
-                        path = mpv_conf_file.as_path().to_string_lossy(),
-                        err = err
-                    );
+eprintln!("{}", crate::lang::t2("config.mpv_open_failed", &mpv_conf_file.as_path().to_string_lossy(), &err.to_string()));
                     return None;
                 }
             }

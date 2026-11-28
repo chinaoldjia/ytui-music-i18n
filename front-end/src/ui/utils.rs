@@ -1,3 +1,4 @@
+use crate::lang::t;
 use crate::ui;
 use fetcher::ExtendDuration;
 use std::borrow::Cow;
@@ -5,14 +6,6 @@ use tui::{self, text::Line};
 use ui::shared_import::*;
 
 pub const SIDEBAR_LIST_COUNT: usize = 6;
-pub const SIDEBAR_LIST_ITEMS: [&str; SIDEBAR_LIST_COUNT] = [
-    "Trending",
-    "Youtube Community",
-    "Liked songs",
-    "My playlist",
-    "Following",
-    "Search",
-];
 use config::initilize::{
     CONFIG, STORAGE, TB_FAVOURATES_ARTIST, TB_FAVOURATES_MUSIC, TB_FAVOURATES_PLAYLIST,
 };
@@ -63,8 +56,8 @@ impl<'parent> ui::TopLayout {
                 .add_modifier(Modifier::BOLD | Modifier::ITALIC)
                 .fg(rgb!(CONFIG.theme.color_secondary)),
         ))
-        .block(Block::with_title("status".to_owned()))
-        .block(Block::with_title("status".to_owned()))
+        .block(Block::with_title(t("title.status").to_owned()))
+        .block(Block::with_title(t("title.status").to_owned()))
     }
 
     pub fn get_searchbox(state: &'parent ui::State) -> Paragraph<'parent> {
@@ -77,7 +70,7 @@ impl<'parent> ui::TopLayout {
             }
             _ => {
                 cursor_style = cursor_style.add_modifier(Modifier::HIDDEN);
-                Block::with_title("Search ".to_owned())
+                Block::with_title(t("title.search").to_owned())
             }
         };
         let text = text::Spans::from(vec![
@@ -125,7 +118,7 @@ impl<'parent> ui::MiddleLayout {
             ui::Window::Musicbar => Block::active("Music ".to_owned()),
             _ => {
                 state.musicbar.1.select(None);
-                Block::with_title("Music ".to_owned())
+                Block::with_title(t("title.music").to_owned())
             }
         };
 
@@ -141,7 +134,7 @@ impl<'parent> ui::MiddleLayout {
             })
             .collect();
         let table = Table::new(items)
-            .header(Row::new(vec!["Title", "Artist", "Length"]).style(Style::list_title()))
+            .header(Row::new(vec![t("col.title"), t("col.artist"), t("col.length")]).style(Style::list_title()))
             .widths(
                 [
                     Constraint::Percentage(55),
@@ -176,7 +169,7 @@ impl<'parent> ui::MiddleBottom {
             ui::Window::Playlistbar => Block::active("Playlist ".to_owned()),
             _ => {
                 state.playlistbar.1.select(None);
-                Block::with_title("Playlist ".to_owned())
+                Block::with_title(t("title.playlist").to_owned())
             }
         };
         let data_list = &state.playlistbar.0;
@@ -191,7 +184,7 @@ impl<'parent> ui::MiddleBottom {
             })
             .collect();
         let table = Table::new(items)
-            .header(Row::new(vec!["#", "Name", "Creator"]).style(Style::list_title()))
+            .header(Row::new(vec![t("col.num"), t("col.name"), t("col.creator")]).style(Style::list_title()))
             .widths(
                 [
                     Constraint::Percentage(10),
@@ -213,7 +206,7 @@ impl<'parent> ui::MiddleBottom {
         if state.active == ui::Window::Artistbar {
             block = Block::active("Artist ".to_string());
         } else {
-            block = Block::with_title("Artist ".to_string());
+            block = Block::with_title(t("title.artist").to_string());
             state.artistbar.1.select(None);
         }
         let data_list = &state.artistbar;
@@ -223,7 +216,7 @@ impl<'parent> ui::MiddleBottom {
             .map(|artist| Row::new(vec![artist.video_count.as_str(), artist.name.as_str()]))
             .collect();
         let table = Table::new(items)
-            .header(Row::new(vec!["#", "Name"]).style(Style::list_title()))
+            .header(Row::new(vec![t("col.num"), t("col.name")]).style(Style::list_title()))
             .widths([Constraint::Percentage(10), Constraint::Percentage(90)].as_ref())
             .column_spacing(1)
             .style(Style::list_idle())
@@ -261,15 +254,14 @@ impl<'parent> ui::SideBar {
 
     pub fn get_shortcuts(state: &ui::State) -> List<'parent> {
         let block = match state.active {
-            ui::Window::Sidebar => Block::active("Shortcut ".to_owned()),
-            _ => Block::with_title("Shortcut ".to_owned()),
+            ui::Window::Sidebar => Block::active(t("title.shortcut").to_owned()),
+            _ => Block::with_title(t("title.shortcut").to_owned()),
         };
         List::new(
-            SIDEBAR_LIST_ITEMS
-                .iter()
-                .map(|v| {
+            (0..SIDEBAR_LIST_COUNT)
+                .map(|i| {
                     ListItem::new(Span::styled(
-                        *v,
+                        crate::lang::sidebar_label(i),
                         Style::list_idle().fg(rgb!(CONFIG.theme.color_primary)),
                     ))
                 })
@@ -295,7 +287,7 @@ impl<'parent> ui::BottomLayout {
         if let Some((name, _)) = &state.bottom.playing {
             content = name.as_str()
         } else {
-            content = ">> Play some Music <<"
+            content = t("bottom.play_some_music")
         };
 
         let heading = format!(
@@ -338,27 +330,27 @@ impl<'parent> ui::BottomLayout {
     pub fn get_icons_set(state: &'parent ui::State) -> Paragraph<'parent> {
         let block = Block::active(String::new());
 
-        let mut paused_status = Span::styled("playing", Style::list_highlight());
+        let mut paused_status = Span::styled(t("bottom.playing"), Style::list_highlight());
         if let Some((_, false)) = state.bottom.playing {
             // is paused
             paused_status = Span::styled(
-                "paused",
+                t("bottom.paused"),
                 Style::list_idle().add_modifier(Modifier::SLOW_BLINK),
             );
         }
 
-        let mut repeat = Span::styled("repeat-all", Style::list_highlight());
+        let mut repeat = Span::styled(t("bottom.repeat_all"), Style::list_highlight());
         if !state.playback_behaviour.repeat {
-            repeat.content = Cow::Borrowed("repeat-one");
+            repeat.content = Cow::Borrowed(t("bottom.repeat_one"));
         }
 
-        let mut suffle = Span::styled("suffle", Style::list_highlight());
+        let mut suffle = Span::styled(t("bottom.suffle"), Style::list_highlight());
         if !state.playback_behaviour.shuffle {
             suffle.style = suffle.style.add_modifier(Modifier::CROSSED_OUT);
         }
 
         let volume = Span::styled(
-            format!("Vol: {}", state.playback_behaviour.volume),
+            format!("{}: {}", t("bottom.vol"), state.playback_behaviour.volume),
             Style::list_highlight(),
         );
         let content = Text::from(vec![
@@ -650,12 +642,12 @@ impl ui::State<'_> {
                 self.bottom.music_duration = Duration::from_secs(0);
                 self.bottom.music_elapse = Duration::from_secs(0);
 
-                self.status = "Playing...";
+                self.status = t("status.playing");
                 // set currently playing (unpaused) to ture. no need to set real title as it will
                 // be done by refresh_mpv_status() later on
                 self.bottom.playing = Some((String::new(), true))
             }
-            Err(_) => self.status = "Playback error..",
+            Err(_) => self.status = t("status.playback_error"),
         }
         // Now as the selection is being played. Add remaining item from musicbar to the play
         // queue.
@@ -692,12 +684,12 @@ impl ui::State<'_> {
                 self.bottom.music_duration = Duration::from_secs(0);
                 self.bottom.music_elapse = Duration::from_secs(0);
 
-                self.status = "Playing..";
+                self.status = t("status.playing_short");
                 // set currently playing (unpaused) to ture. no need to set real title as it will
                 // be done by refresh_mpv_status() later on
                 self.bottom.playing = Some((String::new(), true));
             }
-            Err(_) => self.status = "Playback error..",
+            Err(_) => self.status = t("status.playback_error"),
         }
     }
 
@@ -745,10 +737,10 @@ impl ui::State<'_> {
     pub fn toggle_pause(&mut self) {
         if let Some((_, ref mut is_playing)) = self.bottom.playing {
             if *is_playing {
-                self.status = "Paused..";
+                self.status = t("status.paused");
                 self.player.pause().unwrap();
             } else {
-                self.status = "Playing..";
+                self.status = t("status.playing_short");
                 self.player.unpause().unwrap();
             }
             *is_playing = !*is_playing;
@@ -771,9 +763,9 @@ impl ui::State<'_> {
 
         let res = STORAGE.lock().unwrap().execute(&query, &args);
         if res.is_ok() {
-            self.status = "Removed..";
+            self.status = t("status.removed");
         } else {
-            self.status = "Err removing..";
+            self.status = t("status.err_removing");
         }
     }
 
@@ -790,9 +782,9 @@ impl ui::State<'_> {
 
         let res = STORAGE.lock().unwrap().execute(&query, &args);
         if res.is_ok() {
-            self.status = "Removed..";
+            self.status = t("status.removed");
         } else {
-            self.status = "Err removing..";
+            self.status = t("status.err_removing");
         }
     }
 
@@ -810,9 +802,9 @@ impl ui::State<'_> {
 
         let res = STORAGE.lock().unwrap().execute(&query, &args);
         if res.is_ok() {
-            self.status = "Removed..."
+            self.status = t("status.removed_dots")
         } else {
-            self.status = "Err removing..";
+            self.status = t("status.err_removing");
         }
     }
 
@@ -836,9 +828,9 @@ impl ui::State<'_> {
 
         let res = STORAGE.lock().unwrap().execute(&query, &args);
         if res.is_ok() {
-            self.status = "Added..";
+            self.status = t("status.added");
         } else {
-            self.status = "Err adding..";
+            self.status = t("status.err_adding");
         }
     }
 
@@ -863,9 +855,9 @@ impl ui::State<'_> {
 
         let res = STORAGE.lock().unwrap().execute(&query, &args);
         if res.is_ok() {
-            self.status = "Added...";
+            self.status = t("status.added_dots");
         } else {
-            self.status = "Err adding..";
+            self.status = t("status.err_adding");
         }
     }
 
@@ -888,9 +880,9 @@ impl ui::State<'_> {
 
         let res = STORAGE.lock().unwrap().execute(&query, &args);
         if res.is_ok() {
-            self.status = "Added...";
+            self.status = t("status.added_dots");
         } else {
-            self.status = "Err adding..";
+            self.status = t("status.err_adding");
         }
     }
 }

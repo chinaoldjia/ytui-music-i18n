@@ -15,14 +15,14 @@ compute_static! {
 
             None => {
                 let mut response = String::new();
-                eprintln!("Cannot get config file. Use default config? [yes/no]");
+                eprintln!("{}", crate::lang::t("config.cannot_get_config"));
                 std::io::stdin().read_line(&mut response).unwrap();
 
                 match response.trim().to_ascii_lowercase().as_str() {
                     "yes" | "y" | "yeah" | "yep" => Config::default(),
 
                     _ => {
-                        eprintln!("A valid config is required for startup. Exiting..");
+                        eprintln!("{}", crate::lang::t("config.valid_config_required"));
                         std::process::exit(1);
                     }
                 }
@@ -34,7 +34,7 @@ compute_static! {
         match ConfigContainer::give_me_storage() {
             Some(conn) => Mutex::new(conn),
             None => {
-                eprintln!("A valid storage is required for startup. Exiting..");
+                eprintln!("{}", crate::lang::t("config.valid_storage_required"));
                 std::process::exit(1);
             }
         }

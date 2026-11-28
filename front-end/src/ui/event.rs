@@ -1,3 +1,4 @@
+use crate::lang::t;
 use crate::ui::{self, utils::ExtendMpv};
 use config::initilize::{CONFIG, STORAGE};
 use crossterm::event::{self, Event, KeyCode, KeyModifiers};
@@ -84,7 +85,7 @@ pub async fn event_sender(
 ) {
     // Some predefined source
     let youtube_community_channels = vec![fetcher::ArtistUnit {
-        name: "Youtube Music Global Charts".to_string(),
+        name: t("sidebar.youtube_community_charts").to_string(),
         id: "UCrKZcyOJVWnJ60zM1XWllNw".to_string(),
         video_count: "NaN".to_string(),
     }];
@@ -164,9 +165,8 @@ pub async fn event_sender(
         // with CTRL and QUIT key
         if !force_quit && *download_counter.lock().unwrap() > 0 {
             state.active = ui::Window::Popup(
-                "Error",
-                "Some download are in progress. Press this shortcut with ALT key to force quit"
-                    .to_string(),
+                t("popup.error"),
+                t("popup.force_quit").to_string(),
             );
             return false;
         }
@@ -479,13 +479,10 @@ pub async fn event_sender(
             return;
         }
 
-        state.status = "Download started..";
+        state.status = t("status.download_started");
         state.active = ui::Window::Popup(
-            "Downloading...",
-            format!(
-                "Download of {} have an eye on your Music folder",
-                download_url
-            ),
+            t("popup.downloading"),
+            t("popup.download_progress").replace("{}", &download_url),
         );
         command.arg(download_url);
 
@@ -523,11 +520,8 @@ pub async fn event_sender(
             if play {
                 state.activate_playlist(&playlist_id);
             } else {
-                let message = format!(
-                    "Playlist url: https://youtu.be/playlist?list={}",
-                    playlist_id
-                );
-                state.active = ui::Window::Popup("Info!", message);
+                let message = format!("{}{}", t("popup.playlist_url"), playlist_id);
+                state.active = ui::Window::Popup(t("popup.info"), message);
             }
             state.filled_source.0 = ui::MusicbarSource::Playlist(playlist_id);
             drop_and_call!(state, fill_music_from_playlist, HeadTo::Initial);
@@ -542,8 +536,8 @@ pub async fn event_sender(
                 let music_id = music_id.clone();
                 state.play_music(&music_id);
             } else {
-                let message = format!("Music url: https://youtu.be/{}", music_id);
-                state.active = ui::Window::Popup("Info!", message);
+                let message = format!("{}{}", t("popup.music_url"), music_id);
+                state.active = ui::Window::Popup(t("popup.info"), message);
                 notifier.notify_all();
             }
         }
@@ -565,7 +559,7 @@ pub async fn event_sender(
                 state.playback_behaviour.volume = vol;
             }
             None => {
-                state.status = "Volume error..";
+                state.status = t("status.volume_error");
             }
         };
 
@@ -640,7 +634,7 @@ pub async fn event_sender(
     let handle_favourates = |add: bool| {
         let mut state = state_original.lock().unwrap();
 
-        state.status = "Processing..";
+        state.status = t("status.processing");
 
         match state.active {
             ui::Window::Musicbar => {
@@ -655,7 +649,7 @@ pub async fn event_sender(
                         state.remove_music_from_favourates(unsafe { &*selected_music });
                     }
                 } else {
-                    state.status = "Nothing selected..";
+                    state.status = t("status.nothing_selected");
                 }
             }
 
@@ -669,7 +663,7 @@ pub async fn event_sender(
                         state.remove_playlist_from_favourates(unsafe { &*selected_playlist });
                     }
                 } else {
-                    state.status = "Nothing selected..";
+                    state.status = t("status.nothing_selected");
                 }
             }
 
@@ -683,7 +677,7 @@ pub async fn event_sender(
                         state.remove_artist_from_favourates(unsafe { &*selected_artist });
                     }
                 } else {
-                    state.status = "Nothing selected..";
+                    state.status = t("status.nothing_selected");
                 }
             }
             _ => {}

@@ -3,6 +3,7 @@ use std::sync::Condvar;
 use std::sync::Mutex;
 use std::thread;
 mod cli;
+pub mod lang;
 mod communicator;
 mod ui;
 

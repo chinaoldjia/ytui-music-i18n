@@ -1,0 +1,68 @@
+配置目录:  - 位置: {config_dir}
+存储数据库: - 位置 {config_dir}/storage.db3
+配置文件:  - 见下文 JSON 文件说明
+            - 位置: {config_dir}/config.json
+Ytui mpv 配置: - 应用于 ytui 本地 mpv 的 mpv 配置
+                    - 参见 https://mpv.io/manual/master
+                    - 位置: {config_dir}/mpv.conf
+
+配置文件结构:
+
+---- START JSON FILE ----
+{{
+  "ShortcutKeys": {{ }}, -- 字段说明见 info keys
+  
+  "Colors": {{
+     -- 转换为 RGB。例如 [0,0,0] 黑色、[0,255,0] 绿色。格式相同
+    "border_idle": [
+      255, -- 红色分量 0-255
+      255, -- 绿色分量
+      255  -- 蓝色分量
+    ],                      -- 非激活区域边框颜色
+    "border_highlight": [], -- 激活区域边框颜色
+    "list_idle": [],        -- 未聚焦列表项
+    "list_hilight": [],     -- 已聚焦列表项
+    "sidebar_list": [],     -- 侧边栏列表项颜色
+    "block_title": [],      -- 区块左上角标题颜色
+    "gauge_fill": [],       -- 状态栏（播放进度）背景
+    "color_primary": [],    ---|
+                               |-- 其它需要颜色处的应用
+    "color_secondary": [],  ---|
+    "status_text": []       -- 右上角信息文字颜色
+  }},
+
+  "Servers": {{
+    "list": []              -- 使用的 Invidious 实例数组，需同版本（v1）
+  }},
+
+  "Constants": {{
+    "refresh_rate": 900,    -- 每多少毫秒刷新一次 UI。过低更费 CPU
+    "item_per_list": 10,    -- 每页显示条目数
+    "region": "NP",         -- ISO 国家代码，如获取热门内容时使用
+    "volume_step": 10       -- 0-100，单次按键增减音量步长
+    "search_by_type": [     -- 搜索词以这些前缀开头时只搜对应类型
+      "music:",             -- 只搜音乐
+      "playlist:",          -- 只搜播放列表
+      "artist:"             -- 只搜艺人
+    ],
+    "server_time_out": 30000, -- 连接服务器等待毫秒数
+    "seek_forward_secs": 10,  -- 按前进键快进秒数
+    "seek_backward_secs": 10  -- 按后退键快退秒数
+    "lang": "en"             -- 界面语言: "en" 英文 或 "zh" 中文（环境变量 YTUI_MUSIC_LANG 优先）
+  }},
+
+  "MpvOptions": {{
+    "config_path": "some-path" -- 使用的 mpv 配置目录
+                                如要复用其它应用或全局 mpv 配置，可指向含 mpv.conf 的目录。
+                                提示: 只要接口兼容，可用其它工具代替 youtube-dl，
+                                    例如 ytdlp。可指定 `youtube-dl` 键指向 ytdlp 路径
+  }},
+
+  "Downloads": {{
+    "path": "some-directory", -- 下载音乐/播放列表的目录
+    "format": "mp3"           -- 保存格式
+  }}
+}}
+--- END JSON FILE ---
+
+- JSON 格式不准确会导致硬错误

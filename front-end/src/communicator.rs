@@ -1,3 +1,4 @@
+use crate::lang::t;
 use crate::ui::{
     self,
     event::{MIDDLE_ARTIST_INDEX, MIDDLE_MUSIC_INDEX, MIDDLE_PLAYLIST_INDEX},
@@ -11,17 +12,17 @@ macro_rules! handle_response {
         let mut need_retry = false;
         match $response {
             Ok(mut data) => {
-                state.status = "Success..";
+                state.status = t("status.success");
                 data.shrink_to_fit();
                 state.$target.0 = data;
             }
             Err(e) => {
                 match e {
                     fetcher::ReturnAction::Failed => {
-                        state.status = "Fetch error..";
+                        state.status = t("status.fetch_error");
                     }
                     fetcher::ReturnAction::EOR => {
-                        state.status = "Result end..";
+                        state.status = t("status.result_end");
                         // TODO: Setting this to None means that the next page will always be 0.
                         // That being said when user tries to navigate to previous page after seeing
                         // EOR then still the fetched page will be 0. i.e again started from beginning.
@@ -44,7 +45,7 @@ macro_rules! handle_response {
                     fetcher::ReturnAction::Retry => {
                         // the respective function from which the data is exptracted
                         // specify the no of times to retry. Simple rerun the loop if retry is feasible
-                        state.status = "Retrying..";
+                        state.status = t("status.retrying");
                         need_retry = true;
                     }
                 }
@@ -109,7 +110,7 @@ pub async fn communicator<'st, 'nt>(
             // clear the target so that noone gets confused if it the response from previous or
             // current request
             state.playlistbar.0.clear();
-            state.status = "Fetch playlist..";
+            state.status = t("status.fetch_playlist");
 
             notifier.notify_one();
 
@@ -177,7 +178,7 @@ pub async fn communicator<'st, 'nt>(
                 && state.fetched_page[MIDDLE_ARTIST_INDEX].is_some())
         {
             state.artistbar.0.clear();
-            state.status = "Fetch artists..";
+            state.status = t("status.fetch_artists");
             notifier.notify_one();
 
             let page = state.fetched_page[MIDDLE_ARTIST_INDEX].unwrap();
@@ -220,7 +221,7 @@ pub async fn communicator<'st, 'nt>(
                 && state.fetched_page[MIDDLE_MUSIC_INDEX].is_some())
         {
             state.musicbar.0.clear();
-            state.status = "Fetch music..";
+            state.status = t("status.fetch_music");
             notifier.notify_one();
 
             let page = state.fetched_page[MIDDLE_MUSIC_INDEX].unwrap();

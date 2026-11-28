@@ -72,6 +72,9 @@ impl Default for Fetcher {
             client: reqwest::ClientBuilder::default()
                 .user_agent(USER_AGENT)
                 .gzip(true)
+                .timeout(std::time::Duration::from_millis(
+                    CONFIG.constants.server_time_out as u64,
+                ))
                 .build()
                 .unwrap(),
             active_server_index: 0,
@@ -201,14 +204,8 @@ impl Fetcher {
         let lower_limit = self.item_per_page * page;
 
         if self.trending_now.is_none() {
-            let suffix = format!(
-                "/trending?type=Music&region={region}&fields={music_field}",
-                region = self.region,
-                music_field = FIELDS[0]
-            );
-
-            let obj = self.send_request::<Vec<super::MusicUnit>>(&suffix, 2).await;
-            match obj {
+            let count = self.item_per_page * (page + 1) + self.item_per_page;
+            match super::ytdlp::get_trending_music(count, self.region).await {
                 Ok(mut res) => {
                     res.shrink_to_fit();
                     self.trending_now = Some(res);
@@ -232,40 +229,7 @@ impl Fetcher {
         playlist_id: &str,
         page: usize,
     ) -> Result<Vec<super::MusicUnit>, ReturnAction> {
-        let lower_limit = page * self.item_per_page;
-
-        let is_new_id = *playlist_id != self.playlist_content.id;
-        if is_new_id {
-            self.playlist_content.id = playlist_id.to_string();
-            let suffix = format!(
-                "/playlists/{playlist_id}?fields=videos({music_field})",
-                playlist_id = playlist_id,
-                music_field = FIELDS[0]
-            );
-
-            let obj = self
-                .send_request::<super::FetchPlaylistContentRes>(&suffix, 1)
-                .await;
-            match obj {
-                Ok(mut data) => {
-                    data.videos.shrink_to_fit();
-                    self.playlist_content.music = data.videos;
-                }
-                Err(e) => return Err(e),
-            }
-        }
-
-        let upper_limit = std::cmp::min(
-            self.playlist_content.music.len(),
-            lower_limit + self.item_per_page,
-        );
-        if lower_limit >= upper_limit {
-            Err(ReturnAction::EOR)
-        } else {
-            let mut res = self.playlist_content.music[lower_limit..upper_limit].to_vec();
-            res.shrink_to_fit();
-            Ok(res)
-        }
+        super::ytdlp::get_playlist_content(playlist_id, page, self.item_per_page).await
     }
 
     pub async fn get_playlist_of_channel(
@@ -273,40 +237,7 @@ impl Fetcher {
         channel_id: &str,
         page: usize,
     ) -> Result<Vec<super::PlaylistUnit>, ReturnAction> {
-        let lower_limit = page * self.item_per_page;
-
-        let is_new_id = *channel_id != self.artist_content.playlist.0;
-        if is_new_id || self.artist_content.playlist.1.is_empty() {
-            self.artist_content.playlist.0 = channel_id.to_string();
-            let suffix = format!(
-                "/channels/{channel_id}/playlists?fields=playlists({channel_fields})",
-                channel_id = channel_id,
-                channel_fields = FIELDS[1],
-            );
-
-            let obj = self
-                .send_request::<super::FetchArtistPlaylist>(&suffix, 1)
-                .await;
-            match obj {
-                Ok(mut data) => {
-                    data.playlists.shrink_to_fit();
-                    self.artist_content.playlist.1 = data.playlists;
-                }
-                Err(e) => return Err(e),
-            }
-        }
-
-        let upper_limit = std::cmp::min(
-            self.artist_content.playlist.1.len(),
-            lower_limit + self.item_per_page,
-        );
-        if lower_limit >= upper_limit {
-            Err(ReturnAction::EOR)
-        } else {
-            let mut res = self.artist_content.playlist.1[lower_limit..upper_limit].to_vec();
-            res.shrink_to_fit();
-            Ok(res)
-        }
+        super::ytdlp::get_playlist_of_channel(channel_id, page, self.item_per_page).await
     }
 
     pub async fn get_videos_of_channel(
@@ -314,38 +245,7 @@ impl Fetcher {
         channel_id: &str,
         page: usize,
     ) -> Result<Vec<super::MusicUnit>, ReturnAction> {
-        let lower_limit = page * self.item_per_page;
-
-        let is_new_id = *channel_id != self.artist_content.music.0;
-        if is_new_id || self.artist_content.music.1.is_empty() {
-            self.artist_content.music.0 = channel_id.to_string();
-            let suffix = format!(
-                "/channels/{channel_id}/videos&fields={music_field}",
-                channel_id = channel_id,
-                music_field = FIELDS[0]
-            );
-
-            let obj = self.send_request::<Vec<super::MusicUnit>>(&suffix, 1).await;
-            match obj {
-                Ok(mut data) => {
-                    data.shrink_to_fit();
-                    self.artist_content.music.1 = data;
-                }
-                Err(e) => return Err(e),
-            }
-        }
-
-        let upper_limit = std::cmp::min(
-            self.artist_content.music.1.len(),
-            lower_limit + self.item_per_page,
-        );
-        if lower_limit >= upper_limit {
-            Err(ReturnAction::EOR)
-        } else {
-            let mut res = self.artist_content.music.1[lower_limit..upper_limit].to_vec();
-            res.shrink_to_fit();
-            Ok(res)
-        }
+        super::ytdlp::get_videos_of_channel(channel_id, page, self.item_per_page).await
     }
 
     pub async fn get_favourates_music(
@@ -370,10 +270,7 @@ impl Fetcher {
         let mut stmt = match conn.prepare(&query) {
             Ok(val) => val,
             Err(err) => {
-                eprintln!(
-                    "Error preparing select statement for favourates music. Error: {err}",
-                    err = err
-                );
+eprintln!("{}", config::lang::t1("fetcher.fav_music_prepare", &err.to_string()));
                 return Err(ReturnAction::Failed);
             }
         };
@@ -389,10 +286,7 @@ impl Fetcher {
 
         let res = match results {
             Err(err) => {
-                eprintln!(
-                    "Cannot get results of favourates music. Error: {err}",
-                    err = err
-                );
+eprintln!("{}", config::lang::t1("fetcher.fav_music_results", &err.to_string()));
                 return Err(ReturnAction::Failed);
             }
             Ok(results) => {
@@ -434,10 +328,7 @@ impl Fetcher {
         let mut stmt = match conn.prepare(&query) {
             Ok(val) => val,
             Err(err) => {
-                eprintln!(
-                    "Error preparing select statement for favourates playlist. Error: {err}",
-                    err = err
-                );
+eprintln!("{}", config::lang::t1("fetcher.fav_playlist_prepare", &err.to_string()));
                 return Err(ReturnAction::Failed);
             }
         };
@@ -453,10 +344,7 @@ impl Fetcher {
 
         let res = match results {
             Err(err) => {
-                eprintln!(
-                    "Cannot get results of favourates music. Error: {err}",
-                    err = err
-                );
+eprintln!("{}", config::lang::t1("fetcher.fav_playlist_results", &err.to_string()));
                 return Err(ReturnAction::Failed);
             }
             Ok(results) => {
@@ -499,10 +387,7 @@ impl Fetcher {
         let mut stmt = match conn.prepare(&query) {
             Ok(val) => val,
             Err(err) => {
-                eprintln!(
-                    "Error preparing select statement for favourates artist. Error: {err}",
-                    err = err
-                );
+eprintln!("{}", config::lang::t1("fetcher.fav_artist_prepare", &err.to_string()));
                 return Err(ReturnAction::Failed);
             }
         };
@@ -517,10 +402,7 @@ impl Fetcher {
 
         let res = match results {
             Err(err) => {
-                eprintln!(
-                    "Cannot get results of favourates artist. Error: {err}",
-                    err = err
-                );
+eprintln!("{}", config::lang::t1("fetcher.fav_artist_results", &err.to_string()));
                 return Err(ReturnAction::Failed);
             }
             Ok(results) => {
@@ -545,7 +427,7 @@ impl Fetcher {
         query: &str,
         page: usize,
     ) -> Result<Vec<super::MusicUnit>, ReturnAction> {
-        search!("music", self, query, page)
+        super::ytdlp::search_music(query, page, self.item_per_page).await
     }
 
     pub async fn search_playlist(
@@ -553,7 +435,7 @@ impl Fetcher {
         query: &str,
         page: usize,
     ) -> Result<Vec<super::PlaylistUnit>, ReturnAction> {
-        search!("playlist", self, query, page)
+        super::ytdlp::search_playlist(query, page, self.item_per_page).await
     }
 
     pub async fn search_artist(
@@ -561,6 +443,6 @@ impl Fetcher {
         query: &str,
         page: usize,
     ) -> Result<Vec<super::ArtistUnit>, ReturnAction> {
-        search!("artist", self, query, page)
+        super::ytdlp::search_artist(query, page, self.item_per_page).await
     }
 }
